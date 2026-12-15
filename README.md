@@ -132,3 +132,31 @@ from dataset import train_loader, val_loader, test_loader
 - [ ] Model improvement and ablation study
 - [ ] Real-time webcam application
 - [ ] Final integration and evaluation
+
+## Common Training Configuration
+
+The following training settings have been agreed upon by all group members to ensure consistent and fair comparisons between the baseline CNN and ablation experiments.
+
+| Parameter | Value |
+|-----------|-------|
+| Epochs | 20 |
+| Learning Rate | 0.001 |
+| Optimizer | Adam |
+| Loss Function | CrossEntropyLoss |
+| Batch Size | 64 |
+| Random Seed | 42 |
+| Image Size | 48 x 48 |
+| Input Channels | 1 |
+| Number of Classes | 7 |
+| Normalization Mean | 0.5 |
+| Normalization Std | 0.5 |
+
+### Experimental Guidelines
+
+- Use the same training, validation and testing partitions.
+- Use consistent training settings across all experiments.
+- Change only the selected improvement strategy in each ablation experiment wherever possible.
+- Use validation results for model selection.
+- Keep the test dataset separate for final evaluation.
+- Record all experimental settings and performance metrics.
+- Apply consistent random seeds for reproducibility.

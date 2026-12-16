@@ -47,9 +47,8 @@ except FileNotFoundError as err:
              "Put the class folders directly inside data/train and data/test, e.g. data/train/angry/.\n"
              "If you see data/train/train/angry, move the inner folders up one level.")
 
-# ---------------------------------------------------------------------------
 # Common training configuration (agreed by the group, see README.md)
-# ---------------------------------------------------------------------------
+
 EPOCHS = 20
 LEARNING_RATE = 0.001
 NORM_MEAN, NORM_STD = 0.5, 0.5                          # same normalisation as dataset.py
@@ -68,11 +67,9 @@ def set_seed(seed=SEED):
         torch.cuda.manual_seed_all(seed)
 
 
-# ---------------------------------------------------------------------------
 # Model
-# ---------------------------------------------------------------------------
-# NOTE: keep this architecture identical to the baseline in baseline_cnn.py.
-# With dropout=0 and batchnorm=False it is exactly the baseline.
+
+# Same architecture as BaselineCNN in baseline_cnn.py (dropout=0, batchnorm=False).
 class FERCNN(nn.Module):
     def __init__(self, num_classes=NUM_CLASSES, dropout=0.0, batchnorm=False):
         super().__init__()
@@ -99,9 +96,8 @@ class FERCNN(nn.Module):
         return self.classifier(self.features(x))
 
 
-# ---------------------------------------------------------------------------
 # Data for the strategies
-# ---------------------------------------------------------------------------
+
 def build_training_data(limit=None):
     """Plain and augmented training sets on the SAME indices as dataset.py, plus class weights."""
     indices = list(train_indices)
@@ -128,9 +124,8 @@ def build_training_data(limit=None):
     return plain_set, augmented_set, counts, weights
 
 
-# ---------------------------------------------------------------------------
 # Training and evaluation
-# ---------------------------------------------------------------------------
+
 def evaluate(model, loader):
     """Mean (unweighted) loss, accuracy in %, predictions and labels."""
     loss_fn = nn.CrossEntropyLoss()
@@ -213,9 +208,8 @@ def run_experiment(name, data, epochs, dropout=0.0, batchnorm=False, augmentatio
     }
 
 
-# ---------------------------------------------------------------------------
 # Reporting
-# ---------------------------------------------------------------------------
+
 def save_comparison(results, epochs):
     """Comparison table, per-class recall, bar chart and validation curves."""
     base = results[0]
@@ -307,9 +301,8 @@ def test_best_model(results):
     plt.close()
 
 
-# ---------------------------------------------------------------------------
 # Main
-# ---------------------------------------------------------------------------
+
 def main():
     parser = argparse.ArgumentParser(description="Ablation study of improvement strategies (FER2013)")
     parser.add_argument("--epochs", type=int, default=EPOCHS, help="epochs per model (default 20)")

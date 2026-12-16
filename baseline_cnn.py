@@ -1,13 +1,15 @@
-﻿import os
+﻿import csv
+import os
 import random
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from torch.utils.data import DataLoader
 import matplotlib.pyplot as plt
 from sklearn.metrics import classification_report, confusion_matrix
 
-from dataset import train_loader, val_loader, test_loader
+from dataset import train_dataset, val_loader, test_loader
 
 EMOTION_CLASSES = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]
 
@@ -22,33 +24,28 @@ def set_seed(seed: int = 42) -> None:
 
 
 class BaselineCNN(nn.Module):
-    """Baseline CNN for 48x48 grayscale FER2013 emotion classification."""
+    """Baseline CNN matching ablation study baseline (48x48 grayscale -> 7 classes)."""
 
     def __init__(self, num_classes: int = 7) -> None:
         super().__init__()
         self.features = nn.Sequential(
             nn.Conv2d(1, 32, kernel_size=3, padding=1),
-            nn.BatchNorm2d(32),
             nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=2, stride=2),
+            nn.MaxPool2d(kernel_size=2, stride=2),  # 48x48 -> 24x24
 
             nn.Conv2d(32, 64, kernel_size=3, padding=1),
-            nn.BatchNorm2d(64),
             nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=2, stride=2),
+            nn.MaxPool2d(kernel_size=2, stride=2),  # 24x24 -> 12x12
 
             nn.Conv2d(64, 128, kernel_size=3, padding=1),
-            nn.BatchNorm2d(128),
             nn.ReLU(inplace=True),
-            nn.MaxPool2d(kernel_size=2, stride=2),
+            nn.MaxPool2d(kernel_size=2, stride=2),  # 12x12 -> 6x6
         )
 
         self.classifier = nn.Sequential(
             nn.Flatten(),
-            nn.Dropout(0.3),
-            nn.Linear(128 * 6 * 6, 256),
+            nn.Linear(128 * 6 * 6, 256),  # 4608 -> 256
             nn.ReLU(inplace=True),
-            nn.Dropout(0.3),
             nn.Linear(256, num_classes),
         )
 
@@ -83,6 +80,21 @@ def evaluate(model: nn.Module, loader, criterion: nn.Module, device: torch.devic
     avg_loss = total_loss / max(total, 1)
     accuracy = 100.0 * correct / max(total, 1)
     return avg_loss, accuracy, np.array(all_labels), np.array(all_preds)
+
+
+def save_history_csv(history: dict, csv_path: str) -> None:
+    with open(csv_path, mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["epoch", "train_loss", "train_acc", "val_loss", "val_acc"])
+        num_epochs = len(history["train_loss"])
+        for i in range(num_epochs):
+            writer.writerow([
+                i + 1,
+                f"{history['train_loss'][i]:.6f}",
+                f"{history['train_acc'][i]:.4f}",
+                f"{history['val_loss'][i]:.6f}",
+                f"{history['val_acc'][i]:.4f}",
+            ])
 
 
 def save_training_curves(history: dict, save_path: str) -> None:
@@ -142,8 +154,17 @@ def save_confusion_matrix_plot(y_true: np.ndarray, y_pred: np.ndarray, save_path
     plt.close()
 
 
-def train_baseline(epochs: int = 20, lr: float = 0.001, seed: int = 42) -> None:
+def train_baseline(epochs: int = 20, lr: float = 0.001, batch_size: int = 64, seed: int = 42) -> None:
+    # Set seeds (random, numpy, torch) BEFORE creating model and DataLoader
     set_seed(seed)
+    generator = torch.Generator().manual_seed(seed)
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=batch_size,
+        shuffle=True,
+        generator=generator,
+    )
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
@@ -154,8 +175,8 @@ def train_baseline(epochs: int = 20, lr: float = 0.001, seed: int = 42) -> None:
     os.makedirs("models", exist_ok=True)
     os.makedirs("results", exist_ok=True)
 
-    best_val_acc = 0.0
-    best_model_path = os.path.join("models", "baseline_cnn.pth")
+    best_val_acc = -1.0
+    best_model_path = os.path.join("models", "baseline_cnn.pt")
 
     history = {
         "train_loss": [],
@@ -203,6 +224,9 @@ def train_baseline(epochs: int = 20, lr: float = 0.001, seed: int = 42) -> None:
             best_val_acc = val_acc
             torch.save(model.state_dict(), best_model_path)
 
+    csv_path = os.path.join("results", "baseline_history.csv")
+    save_history_csv(history, csv_path)
+
     curves_path = os.path.join("results", "baseline_training_curves.png")
     save_training_curves(history, curves_path)
 
@@ -228,8 +252,8 @@ def train_baseline(epochs: int = 20, lr: float = 0.001, seed: int = 42) -> None:
 
     print("\nClassification Report:\n")
     print(report_text)
-    print(f"Saved graphs and report to 'results/' and model weights to '{best_model_path}'.")
+    print(f"Saved model to '{best_model_path}' and results to '{csv_path}', graphs, and report.")
 
 
 if __name__ == "__main__":
-    train_baseline(epochs=20, lr=0.001, seed=42)
+    train_baseline(epochs=20, lr=0.001, batch_size=64, seed=42)

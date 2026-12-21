@@ -1,0 +1,22 @@
+{
+  "name": "C_Augmentation",
+  "dropout": 0.0,
+  "batchnorm": false,
+  "augmentation": true,
+  "weighted_loss": false,
+  "cosine_lr": false,
+  "classes": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "neutral",
+    "sad",
+    "surprise"
+  ],
+  "image_size": 48,
+  "mean": 0.5,
+  "std": 0.5,
+  "test_acc": 60.55,
+  "test_loss": 1.079
+}
